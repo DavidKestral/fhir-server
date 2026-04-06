@@ -1,0 +1,92 @@
+# ---------------------------------------------------------------------------
+# PreLab FHIR Server — Docker Compose
+# ---------------------------------------------------------------------------
+#
+# Runs the HAPI FHIR JPA Server with SQL Server backend.
+#
+# PREREQUISITES:
+#   1. SQL Server running on the host with the KestralFHIR database created
+#      (see scripts/setup-sqlserver.sql)
+#   2. .env file with HAPI_DB_PASSWORD set
+#      (created by scripts/setup-sqlserver.py or manually)
+#
+# USAGE:
+#   docker compose up -d          # Start (first run triggers image build)
+#   docker compose logs -f        # Watch startup logs
+#   docker compose down           # Stop
+#   docker compose build          # Rebuild after Dockerfile.hapi changes
+#
+# MIGRATION NOTE:
+#   When replacing HAPI with a custom FHIR server, swap the hapi-fhir service
+#   below with the custom server's image/build. The network, port mapping, and
+#   environment variable pattern can remain the same.
+# ---------------------------------------------------------------------------
+
+services:
+  # =========================================================================
+  # HAPI FHIR JPA Server
+  # =========================================================================
+  # WHY a custom build (not image: hapiproject/hapi:latest):
+  #   The stock HAPI image does not include the Microsoft SQL Server JDBC
+  #   driver. Dockerfile.hapi extends the base image to bundle the driver.
+  #   See Dockerfile.hapi for details.
+  # =========================================================================
+  hapi-fhir:
+    build:
+      context: .
+      dockerfile: Dockerfile.hapi
+    container_name: prelab-hapi-fhir
+    ports:
+      # Host port 8090 -> Container port 8080 (HAPI's default)
+      # WHY 8090: Avoids conflict with other services that commonly use 8080.
+      - "8090:8080"
+    environment:
+      # Tell HAPI where to find its configuration file (mounted below).
+      SPRING_CONFIG_LOCATION: /app/config/application.yaml
+
+      # -----------------------------------------------------------------------
+      # Database connection — values read from .env file in project root.
+      # Docker Compose automatically loads .env for variable interpolation.
+      # Create .env manually or via scripts/setup-sqlserver.py.
+      # -----------------------------------------------------------------------
+
+      # WHY host.docker.internal: The HAPI container runs in an isolated Docker
+      # network and cannot reach the host's localhost. Docker Desktop provides
+      # host.docker.internal as a DNS name that resolves to the host machine.
+      # On Linux without Docker Desktop, use --add-host=host.docker.internal:host-gateway
+      # or the host's actual IP address.
+      # TEMPORARY: Using dynamic port 62056 until TCP/IP can be set to static
+      # port 1433 in SQL Server Configuration Manager (requires admin access).
+      # TODO: Change 62056 back to 1433 after setting static port.
+      HAPI_DB_URL: "jdbc:sqlserver://host.docker.internal:62056;databaseName=KestralFHIR;encrypt=true;trustServerCertificate=true"
+
+      HAPI_DB_USERNAME: "${HAPI_DB_USERNAME:-fhir_user}"
+
+      # Password is required — Docker Compose will error if HAPI_DB_PASSWORD
+      # is not set in the environment or .env file.
+      HAPI_DB_PASSWORD: "${HAPI_DB_PASSWORD:?Set HAPI_DB_PASSWORD in .env file (see scripts/setup-sqlserver.py)}"
+
+    volumes:
+      # Mount the HAPI configuration file read-only.
+      # WHY read-only (:ro): Prevents the container from modifying configuration.
+      # Changes to application.yaml should be made on the host and picked up
+      # on container restart.
+      - ./hapi-config/application.yaml:/app/config/application.yaml:ro
+
+    # NOTE: No volume for database storage — data lives in SQL Server on the
+    # host, not inside the container. The container is stateless and can be
+    # destroyed/recreated without data loss.
+
+    restart: unless-stopped
+
+    # The HAPI image is distroless (JRE only — no curl, wget, or shell).
+    # Docker healthcheck is disabled; use ./scripts/health-check.sh from the host.
+    healthcheck:
+      test: ["NONE"]
+
+    networks:
+      - prelab-net
+
+networks:
+  prelab-net:
+    name: prelab-network

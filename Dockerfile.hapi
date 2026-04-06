@@ -1,0 +1,73 @@
+# ---------------------------------------------------------------------------
+# Dockerfile.hapi — Custom HAPI FHIR image with Microsoft SQL Server support
+# ---------------------------------------------------------------------------
+#
+# WHY THIS FILE EXISTS:
+# The official hapiproject/hapi Docker image ships with JDBC drivers for H2
+# and PostgreSQL, but does NOT include the Microsoft SQL Server JDBC driver
+# (mssql-jdbc). Since our database backend is SQL Server, we extend the base
+# image to bundle the driver.
+#
+# HOW IT WORKS:
+# 1. A lightweight build stage downloads the JDBC driver JAR from Maven Central.
+# 2. The final stage copies the JAR into /app/extra-libs/ and sets LOADER_PATH
+#    so Spring Boot's PropertiesLauncher picks it up at runtime.
+#
+# HOW TO UPDATE THE DRIVER:
+# Change MSSQL_JDBC_VERSION below and rebuild:
+#   docker compose build --no-cache hapi-fhir
+#
+# MIGRATION NOTE FOR CUSTOM FHIR SERVER:
+# When replacing HAPI with a custom server, you will need the same mssql-jdbc
+# driver on the classpath (or an equivalent like pymssql/pyodbc if using Python,
+# or Microsoft.Data.SqlClient if using .NET). The version and Maven coordinates
+# below document exactly which driver was tested with this configuration.
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# Build argument: MSSQL JDBC driver version
+# The .jre11 suffix means "compatible with Java 11 and above" — works on the
+# Java 17 runtime used by the HAPI image.
+# Check for updates: https://mvnrepository.com/artifact/com.microsoft.sqlserver/mssql-jdbc
+# ---------------------------------------------------------------------------
+ARG MSSQL_JDBC_VERSION=12.8.1.jre11
+
+# ---------------------------------------------------------------------------
+# Stage 1: Download the JDBC driver
+# ---------------------------------------------------------------------------
+# WHY a separate stage: The hapiproject/hapi image is distroless (JRE only —
+# no curl, wget, or shell). We use a utility image to fetch the JAR, then
+# copy it into the final image. This keeps the final image clean and avoids
+# installing build tools in the production image.
+# ---------------------------------------------------------------------------
+FROM curlimages/curl:latest AS driver-download
+
+ARG MSSQL_JDBC_VERSION
+
+# Download from Maven Central — the canonical repository for Java libraries.
+# The full Maven coordinates are:
+#   groupId:    com.microsoft.sqlserver
+#   artifactId: mssql-jdbc
+#   version:    ${MSSQL_JDBC_VERSION}
+RUN curl -fsSL -o /tmp/mssql-jdbc.jar \
+    "https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/${MSSQL_JDBC_VERSION}/mssql-jdbc-${MSSQL_JDBC_VERSION}.jar"
+
+# ---------------------------------------------------------------------------
+# Stage 2: Final HAPI FHIR image with the SQL Server driver added
+# ---------------------------------------------------------------------------
+FROM hapiproject/hapi:latest
+
+# Copy the JDBC driver into a dedicated directory, separate from HAPI's own
+# libraries. This makes it easy to identify what we added vs. what ships with
+# the base image.
+COPY --from=driver-download /tmp/mssql-jdbc.jar /app/extra-libs/mssql-jdbc.jar
+
+# Tell Spring Boot's PropertiesLauncher to scan /app/extra-libs for additional
+# JARs at startup. HAPI's entrypoint uses PropertiesLauncher (not the default
+# JarLauncher), which respects this environment variable.
+#
+# WHY LOADER_PATH (not CLASSPATH):
+# Spring Boot fat-JARs use a custom classloader. Setting the system CLASSPATH
+# would not work — LOADER_PATH is the Spring Boot-specific mechanism for
+# adding external libraries to the application's classloader.
+ENV LOADER_PATH=/app/extra-libs

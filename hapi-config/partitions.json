@@ -1,0 +1,12 @@
+[
+  {
+    "id": 1,
+    "name": "prelab",
+    "description": "PreLab pathology collection centre workflow"
+  },
+  {
+    "id": 2,
+    "name": "microbiology",
+    "description": "Microbiology laboratory workflow"
+  }
+]

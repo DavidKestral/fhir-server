@@ -1,0 +1,316 @@
+# ---------------------------------------------------------------------------
+# PreLab FHIR Server — HAPI Configuration
+# ---------------------------------------------------------------------------
+#
+# DATABASE: Microsoft SQL Server (KestralFHIR database)
+#   Previously used H2 (embedded, in-memory). SQL Server provides persistence
+#   across container restarts and is the target database for both this HAPI
+#   deployment and the future custom FHIR server that will replace it.
+#
+# PARTITIONING: Disabled (single default partition).
+#   PreLab and microbiology resources share the same logical dataset on this
+#   server. This avoids cross-partition reference and query complexity while
+#   keeping one consistent FHIR base URL: /fhir.
+#
+# MIGRATION NOTE FOR CUSTOM FHIR SERVER:
+#   When building the replacement server, replicate:
+#     1. The SQL Server connection settings (spring.datasource section)
+#     2. The partition design (PARTITION_ID column on all resource tables)
+#     3. The FHIR R4 behaviour settings (encoding, pagination, search)
+#     4. The AU profile conformance settings
+#   Each section below is annotated with what is HAPI-specific (skip) vs.
+#   what represents actual business requirements (replicate).
+# ---------------------------------------------------------------------------
+
+# ===========================================================================
+# Spring Boot settings
+# ===========================================================================
+
+spring:
+  # -------------------------------------------------------------------------
+  # Spring Boot workarounds required by HAPI FHIR
+  # HAPI-SPECIFIC: These are fixes for HAPI/Spring Boot compatibility issues.
+  # The custom server will NOT need these.
+  # -------------------------------------------------------------------------
+  main:
+    # WHY: HAPI's Spring beans have circular dependencies that Spring Boot 2.6+
+    # prohibits by default. Without this, the server fails on startup with
+    # "APPLICATION FAILED TO START — circular bean dependency".
+    allow-circular-references: true
+
+  autoconfigure:
+    exclude:
+      # WHY: The HAPI Docker image bundles an Elasticsearch REST client.
+      # Spring Boot auto-configures it even when no ES instance exists,
+      # causing noisy "Connection refused" errors on startup. We don't use
+      # Elasticsearch, so exclude the auto-configuration entirely.
+      - org.springframework.boot.autoconfigure.elasticsearch.ElasticsearchRestClientAutoConfiguration
+
+  # -------------------------------------------------------------------------
+  # SQL Server datasource
+  # -------------------------------------------------------------------------
+  # BUSINESS REQUIREMENT: These are standard JDBC/Hibernate settings. The
+  # custom server needs the same database, credentials, and driver.
+  # -------------------------------------------------------------------------
+  datasource:
+    # JDBC URL format: jdbc:sqlserver://HOST:PORT;databaseName=NAME;options
+    #
+    # WHY encrypt=true:
+    #   SQL Server 2022+ requires encrypted connections by default. Even with
+    #   older versions, enabling encryption is good practice for data in transit.
+    #
+    # WHY trustServerCertificate=true:
+    #   Accepts self-signed certificates. Appropriate for dev and internal
+    #   networks where SQL Server uses its auto-generated certificate.
+    #   In production with a CA-issued cert, set this to false and configure
+    #   trustStore/trustStorePassword instead.
+    #
+    # WHY host.docker.internal (when running in Docker):
+    #   The HAPI container needs to reach SQL Server on the host machine.
+    #   Docker Desktop resolves host.docker.internal to the host's IP.
+    #   This default (localhost) is overridden in docker-compose.yml to use
+    #   host.docker.internal for the containerised environment.
+    url: ${HAPI_DB_URL:jdbc:sqlserver://localhost:1433;databaseName=KestralFHIR;encrypt=true;trustServerCertificate=true}
+
+    # The Microsoft JDBC driver class. This driver is added to the classpath
+    # via Dockerfile.hapi (not bundled in the stock HAPI image).
+    driverClassName: com.microsoft.sqlserver.jdbc.SQLServerDriver
+
+    # SQL Authentication credentials.
+    # Values are injected from environment variables set in docker-compose.yml
+    # (which reads from the .env file created by scripts/setup-sqlserver.py).
+    # Never hardcode passwords in this file.
+    username: ${HAPI_DB_USERNAME:fhir_user}
+    password: ${HAPI_DB_PASSWORD:}
+
+  # ---------------------------------------------------------------------------
+  # Disable Flyway for SQL Server 2022 compatibility
+  # ---------------------------------------------------------------------------
+  # WHY disabled: The Flyway version bundled in hapiproject/hapi:latest does
+  # not recognise SQL Server 2022 (version 16.0) and throws:
+  #   "Unsupported Database: Microsoft SQL Server 16.0"
+  # Flyway checks the JDBC metadata version (always 16), not the database
+  # compatibility level, so setting compat_level=150 does not help.
+  #
+  # With Flyway disabled, Hibernate creates the schema directly from HAPI's
+  # entity mappings on first startup (ddl-auto: update below). This is
+  # functionally equivalent for a fresh database — Flyway is only needed for
+  # incremental migrations on existing databases (i.e., HAPI version upgrades).
+  #
+  # MIGRATION NOTE: Re-enable Flyway if upgrading HAPI to a version that
+  # bundles Flyway 9.14+ (which added SQL Server 2022 support).
+  # ---------------------------------------------------------------------------
+  flyway:
+    enabled: false
+
+  jpa:
+    hibernate:
+      # WHY update: Tells Hibernate to create any tables/columns that don't
+      # exist yet. Safe for a fresh database — will not drop or modify existing
+      # data. Used here because Flyway is disabled.
+      ddl-auto: update
+    properties:
+      # WHY SQLServerDialect: Tells Hibernate how to generate SQL Server-specific
+      # DDL and queries — IDENTITY columns instead of SERIAL, TOP instead of
+      # LIMIT, nvarchar instead of varchar for Unicode, etc.
+      # The custom server's ORM/query layer needs equivalent SQL Server awareness.
+      hibernate.dialect: org.hibernate.dialect.SQLServerDialect
+
+# ===========================================================================
+# HAPI FHIR settings
+# ===========================================================================
+
+hapi:
+  fhir:
+    # -----------------------------------------------------------------------
+    # FHIR version and server identity
+    # -----------------------------------------------------------------------
+    # BUSINESS REQUIREMENT: The custom server must also declare R4 (4.0.1)
+    # support in its CapabilityStatement (GET /fhir/metadata).
+    # -----------------------------------------------------------------------
+
+    # WHY R4: Current stable FHIR standard. AU Core and AU eRequesting
+    # profiles are built for R4. The PreLab frontend expects R4 resources.
+    fhir_version: R4
+
+    # The base URL returned in resource references and Bundle links.
+    # Update this when deploying to a non-localhost environment.
+    server_address: http://localhost:8090/fhir
+
+    # Appears in the CapabilityStatement.software element.
+    server_name: PreLab FHIR Server
+    server_version: 1.0.0
+
+    # -----------------------------------------------------------------------
+    # Response formatting
+    # -----------------------------------------------------------------------
+    # BUSINESS REQUIREMENT: The custom server should default to JSON
+    # and support the _format parameter for content negotiation.
+    # -----------------------------------------------------------------------
+
+    # WHY JSON: The PreLab frontend and Mirth Connect both use JSON
+    # exclusively. XML support is available but not used.
+    default_encoding: JSON
+
+    # WHY pretty_print: Easier to debug during development. Disable in
+    # production for smaller payloads (~30% bandwidth saving on typical
+    # FHIR resources).
+    default_pretty_print: true
+
+    # -----------------------------------------------------------------------
+    # Pagination
+    # -----------------------------------------------------------------------
+    # BUSINESS REQUIREMENT: The custom server must implement the FHIR _count
+    # parameter with these defaults. The PreLab frontend relies on server-side
+    # pagination for search results.
+    # -----------------------------------------------------------------------
+
+    # WHY 20: Matches the PreLab frontend's default list view size.
+    default_page_size: 20
+
+    # WHY 200: Prevents accidental full-table dumps. The PreLab frontend
+    # never requests more than 100 results in a single page.
+    max_page_size: 200
+
+    # -----------------------------------------------------------------------
+    # Search behaviour
+    # -----------------------------------------------------------------------
+    # BUSINESS REQUIREMENT: The custom server must support the :contains
+    # modifier on string search parameters.
+    # -----------------------------------------------------------------------
+
+    # WHY true: Enables the :contains modifier (e.g., Patient?family:contains=smi)
+    # for partial text matching. Required by the PreLab frontend's
+    # search-as-you-type feature.
+    # PERFORMANCE WARNING: Contains searches bypass database indexes and perform
+    # full text scans (SQL LIKE '%term%'). Acceptable for our dataset size
+    # but may need full-text indexing at scale.
+    allow_contains_searches: true
+
+    # WHY true: Dev convenience — allows deleting multiple resources in one
+    # request. Consider disabling in production.
+    allow_multiple_delete: true
+
+    # WHY 60s: HAPI caches search result bundles for pagination. 60 seconds
+    # is long enough for a user to page through results but short enough that
+    # stale data doesn't linger after writes.
+    # HAPI-SPECIFIC: The custom server can implement its own pagination
+    # caching strategy. The business requirement is that paginated results
+    # remain consistent during a reasonable browsing session.
+    search_result_cache_seconds: 60
+    reuse_cached_search_results_millis: 60000
+
+    # -----------------------------------------------------------------------
+    # CORS — Cross-Origin Resource Sharing
+    # -----------------------------------------------------------------------
+    # BUSINESS REQUIREMENT: The custom server must allow CORS from the
+    # PreLab frontend's origin.
+    # -----------------------------------------------------------------------
+
+    # WHY allow all origins: The PreLab frontend runs on a different port
+    # during development. In production, restrict to the actual PreLab
+    # domain and Mirth Connect's origin.
+    cors:
+      allow_Credentials: true
+      allowed_origin:
+        - "*"
+
+    # -----------------------------------------------------------------------
+    # Indexing
+    # -----------------------------------------------------------------------
+    # HAPI-SPECIFIC: This controls HAPI's optional Lucene/Elasticsearch
+    # integration. The custom server will use its own indexing strategy.
+    # -----------------------------------------------------------------------
+
+    # WHY false: We don't run Elasticsearch. SQL Server's built-in indexes
+    # handle our search volumes. Enabling this would require adding an
+    # Elasticsearch container to the Docker Compose stack.
+    advanced_lucene_indexing: false
+
+    # -----------------------------------------------------------------------
+    # Bulk export (FHIR $export operation)
+    # -----------------------------------------------------------------------
+    # BUSINESS REQUIREMENT: Useful for data migration to the custom server.
+    # -----------------------------------------------------------------------
+
+    # WHY enabled: Supports the FHIR Bulk Data Access ($export) operation.
+    # This may be used to export all resources when migrating to the custom
+    # server, so keep it enabled.
+    bulk_export_enabled: true
+
+    # -----------------------------------------------------------------------
+    # Reindex
+    # -----------------------------------------------------------------------
+    # HAPI-SPECIFIC: Controls background reindexing of search parameters.
+    # -----------------------------------------------------------------------
+
+    # WHY 2 threads: Low count to avoid overwhelming SQL Server during
+    # reindex operations. Increase on dedicated hardware.
+    reindex_thread_count: 2
+
+    # -----------------------------------------------------------------------
+    # Validation
+    # -----------------------------------------------------------------------
+    # BUSINESS REQUIREMENT: The custom server should validate resources
+    # against AU Core and AU eRequesting profiles. Currently disabled for
+    # development performance.
+    # -----------------------------------------------------------------------
+
+    # WHY disabled: Server-side validation against AU Core/eRequesting
+    # profiles has significant performance impact (~2-5x slower writes).
+    # Keep off during development. Enable in production after loading AU
+    # profiles via scripts/load-au-profiles.sh.
+    narrative_enabled: false
+    validate_requests_enabled: false
+    validate_responses_enabled: false
+
+    # -----------------------------------------------------------------------
+    # Subscriptions
+    # -----------------------------------------------------------------------
+
+    # WHY disabled: Not currently used. Enable resthook_enabled if Mirth
+    # Connect needs push notifications from the FHIR server instead of
+    # polling. WebSocket is not needed.
+    subscription:
+      resthook_enabled: false
+      websocket_enabled: false
+
+    # -----------------------------------------------------------------------
+    # Binary storage
+    # -----------------------------------------------------------------------
+
+    # WHY enabled: Required for storing Binary resources (e.g., scanned
+    # request forms, PDF reports attached to DiagnosticReport resources).
+    binary_storage_enabled: true
+
+    # -----------------------------------------------------------------------
+    # External references
+    # -----------------------------------------------------------------------
+
+    # WHY enabled: FHIR resources reference AU profile canonical URLs
+    # (e.g., http://hl7.org.au/fhir/core/StructureDefinition/au-core-patient).
+    # Without this setting, HAPI rejects resources whose meta.profile contains
+    # URLs that don't resolve to resources on this server.
+    allow_external_references: true
+
+    # -----------------------------------------------------------------------
+    # Expunge
+    # -----------------------------------------------------------------------
+
+    # WHY enabled: Allows permanent deletion of resources (bypassing HAPI's
+    # default soft-delete/versioning). Dev convenience for cleaning up test
+    # data. Consider disabling in production where audit trails may prohibit
+    # permanent deletion.
+    expunge_enabled: true
+
+    # -----------------------------------------------------------------------
+    # Partitioning
+    # -----------------------------------------------------------------------
+    # Single-partition mode for a single organisation deployment.
+    # Explicitly disable all partitioning modes so standard FHIR routes work:
+    #   /fhir/Patient
+    #   /fhir/Observation
+    # -----------------------------------------------------------------------
+    database_partition_mode_enabled: false
+    request_tenant_partitioning_mode: false
+    patient_id_partitioning_mode: false
