@@ -1,0 +1,363 @@
+{
+  "resourceType": "CapabilityStatement",
+  "status": "active",
+  "date": "2026-04-08",
+  "kind": "instance",
+  "fhirVersion": "4.0.1",
+  "format": [
+    "json"
+  ],
+  "implementation": {
+    "url": "http://localhost:8090/fhir",
+    "description": "PreLab FHIR Server"
+  },
+  "software": {
+    "name": "PreLab FHIR Server",
+    "version": "2.0.0"
+  },
+  "rest": [
+    {
+      "mode": "server",
+      "resource": [
+        {
+          "type": "Patient",
+          "profile": "http://hl7.org.au/fhir/core/StructureDefinition/au-core-patient",
+          "interaction": [
+            {
+              "code": "read"
+            },
+            {
+              "code": "create"
+            },
+            {
+              "code": "update"
+            },
+            {
+              "code": "delete"
+            },
+            {
+              "code": "search-type"
+            }
+          ],
+          "searchParam": [
+            {
+              "type": "string",
+              "name": "family"
+            },
+            {
+              "type": "string",
+              "name": "given"
+            },
+            {
+              "type": "date",
+              "name": "birthdate"
+            },
+            {
+              "type": "token",
+              "name": "identifier"
+            },
+            {
+              "type": "token",
+              "name": "gender"
+            },
+            {
+              "type": "token",
+              "name": "_id"
+            },
+            {
+              "type": "number",
+              "name": "_count"
+            },
+            {
+              "type": "number",
+              "name": "_offset"
+            },
+            {
+              "type": "string",
+              "name": "_sort"
+            }
+          ]
+        },
+        {
+          "type": "Practitioner",
+          "profile": "http://hl7.org.au/fhir/core/StructureDefinition/au-core-practitioner",
+          "interaction": [
+            {
+              "code": "read"
+            },
+            {
+              "code": "create"
+            },
+            {
+              "code": "update"
+            },
+            {
+              "code": "delete"
+            },
+            {
+              "code": "search-type"
+            }
+          ],
+          "searchParam": [
+            {
+              "type": "string",
+              "name": "family"
+            },
+            {
+              "type": "string",
+              "name": "given"
+            },
+            {
+              "type": "token",
+              "name": "identifier"
+            },
+            {
+              "type": "token",
+              "name": "_id"
+            },
+            {
+              "type": "number",
+              "name": "_count"
+            },
+            {
+              "type": "number",
+              "name": "_offset"
+            },
+            {
+              "type": "string",
+              "name": "_sort"
+            }
+          ]
+        },
+        {
+          "type": "Organization",
+          "profile": "http://hl7.org.au/fhir/core/StructureDefinition/au-core-organization",
+          "interaction": [
+            {
+              "code": "read"
+            },
+            {
+              "code": "create"
+            },
+            {
+              "code": "update"
+            },
+            {
+              "code": "delete"
+            },
+            {
+              "code": "search-type"
+            }
+          ],
+          "searchParam": [
+            {
+              "type": "string",
+              "name": "name"
+            },
+            {
+              "type": "token",
+              "name": "identifier"
+            },
+            {
+              "type": "token",
+              "name": "active"
+            },
+            {
+              "type": "token",
+              "name": "_id"
+            },
+            {
+              "type": "number",
+              "name": "_count"
+            },
+            {
+              "type": "number",
+              "name": "_offset"
+            },
+            {
+              "type": "string",
+              "name": "_sort"
+            }
+          ]
+        },
+        {
+          "type": "Location",
+          "profile": "http://hl7.org.au/fhir/core/StructureDefinition/au-core-location",
+          "interaction": [
+            {
+              "code": "read"
+            },
+            {
+              "code": "create"
+            },
+            {
+              "code": "update"
+            },
+            {
+              "code": "delete"
+            },
+            {
+              "code": "search-type"
+            }
+          ],
+          "searchParam": [
+            {
+              "type": "string",
+              "name": "name"
+            },
+            {
+              "type": "token",
+              "name": "status"
+            },
+            {
+              "type": "reference",
+              "name": "organization"
+            },
+            {
+              "type": "token",
+              "name": "identifier"
+            },
+            {
+              "type": "token",
+              "name": "_id"
+            },
+            {
+              "type": "number",
+              "name": "_count"
+            },
+            {
+              "type": "number",
+              "name": "_offset"
+            },
+            {
+              "type": "string",
+              "name": "_sort"
+            }
+          ]
+        },
+        {
+          "type": "ActivityDefinition",
+          "profile": "http://hl7.org.au/fhir/ereq/StructureDefinition/au-erequesting-patholabtest",
+          "interaction": [
+            {
+              "code": "read"
+            },
+            {
+              "code": "create"
+            },
+            {
+              "code": "update"
+            },
+            {
+              "code": "delete"
+            },
+            {
+              "code": "search-type"
+            }
+          ],
+          "searchParam": [
+            {
+              "type": "string",
+              "name": "name"
+            },
+            {
+              "type": "string",
+              "name": "title"
+            },
+            {
+              "type": "token",
+              "name": "status"
+            },
+            {
+              "type": "token",
+              "name": "code"
+            },
+            {
+              "type": "token",
+              "name": "identifier"
+            },
+            {
+              "type": "token",
+              "name": "_id"
+            },
+            {
+              "type": "number",
+              "name": "_count"
+            },
+            {
+              "type": "number",
+              "name": "_offset"
+            },
+            {
+              "type": "string",
+              "name": "_sort"
+            }
+          ]
+        },
+        {
+          "type": "ServiceRequest",
+          "profile": "http://hl7.org.au/fhir/ereq/StructureDefinition/au-erequesting-servicerequest-path",
+          "interaction": [
+            {
+              "code": "read"
+            },
+            {
+              "code": "create"
+            },
+            {
+              "code": "update"
+            },
+            {
+              "code": "delete"
+            },
+            {
+              "code": "search-type"
+            }
+          ],
+          "searchParam": [
+            {
+              "type": "reference",
+              "name": "patient"
+            },
+            {
+              "type": "reference",
+              "name": "requester"
+            },
+            {
+              "type": "token",
+              "name": "status"
+            },
+            {
+              "type": "token",
+              "name": "intent"
+            },
+            {
+              "type": "token",
+              "name": "code"
+            },
+            {
+              "type": "token",
+              "name": "identifier"
+            },
+            {
+              "type": "token",
+              "name": "_id"
+            },
+            {
+              "type": "number",
+              "name": "_count"
+            },
+            {
+              "type": "number",
+              "name": "_offset"
+            },
+            {
+              "type": "string",
+              "name": "_sort"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

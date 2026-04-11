@@ -1,0 +1,294 @@
+{
+  "resourceType": "Bundle",
+  "type": "searchset",
+  "total": 2,
+  "link": [
+    {
+      "url": "BASE_URL/Location?status=active&_include=Location:organization&_count=20&_offset=0",
+      "relation": "self"
+    }
+  ],
+  "entry": [
+    {
+      "fullUrl": "http://localhost:8090/fhir/Location/35ffa4105bee4f74adf22da2b2239278",
+      "resource": {
+        "resourceType": "Location",
+        "meta": {
+          "profile": [
+            "http://hl7.org.au/fhir/core/StructureDefinition/au-core-location"
+          ]
+        },
+        "identifier": [
+          {
+            "use": "official",
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "NOI",
+                  "display": "National Organization Identifier"
+                }
+              ],
+              "text": "HPI-O"
+            },
+            "system": "http://ns.electronichealth.net.au/id/hi/hpio/1.0",
+            "value": "8003627500000328"
+          }
+        ],
+        "status": "active",
+        "name": "PreLab Collection Centre — Sydney CBD",
+        "description": "Walk-in pathology collection centre in the Sydney CBD for PreLab patients.",
+        "mode": "instance",
+        "type": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+                "code": "LABOE",
+                "display": "outpatient laboratory"
+              }
+            ]
+          }
+        ],
+        "telecom": [
+          {
+            "system": "phone",
+            "value": "02 9000 1234",
+            "use": "work"
+          },
+          {
+            "system": "email",
+            "value": "sydney-cbd@prelab.example.com",
+            "use": "work"
+          }
+        ],
+        "address": {
+          "use": "work",
+          "type": "physical",
+          "line": [
+            "Shop 1, 200 Pitt Street"
+          ],
+          "city": "Sydney",
+          "state": "NSW",
+          "postalCode": "2000",
+          "country": "AU"
+        },
+        "position": {
+          "longitude": 151.2055,
+          "latitude": -33.8688
+        },
+        "hoursOfOperation": [
+          {
+            "daysOfWeek": [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri"
+            ],
+            "openingTime": "07:00:00",
+            "closingTime": "17:00:00"
+          },
+          {
+            "daysOfWeek": [
+              "sat"
+            ],
+            "openingTime": "08:00:00",
+            "closingTime": "12:00:00"
+          }
+        ],
+        "managingOrganization": {
+          "reference": "Organization/prelab-org"
+        },
+        "id": "35ffa4105bee4f74adf22da2b2239278"
+      },
+      "search": {
+        "mode": "match"
+      }
+    },
+    {
+      "fullUrl": "http://localhost:8090/fhir/Location/3625bf04b4ea4bd09894ffc062ab3373",
+      "resource": {
+        "resourceType": "Location",
+        "meta": {
+          "profile": [
+            "http://hl7.org.au/fhir/core/StructureDefinition/au-core-location"
+          ]
+        },
+        "identifier": [
+          {
+            "use": "official",
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "NOI",
+                  "display": "National Organization Identifier"
+                }
+              ],
+              "text": "HPI-O"
+            },
+            "system": "http://ns.electronichealth.net.au/id/hi/hpio/1.0",
+            "value": "8003627500000328"
+          }
+        ],
+        "status": "active",
+        "name": "PreLab Collection Centre — Sydney CBD",
+        "description": "Walk-in pathology collection centre in the Sydney CBD for PreLab patients.",
+        "mode": "instance",
+        "type": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+                "code": "LABOE",
+                "display": "outpatient laboratory"
+              }
+            ]
+          }
+        ],
+        "telecom": [
+          {
+            "system": "phone",
+            "value": "02 9000 1234",
+            "use": "work"
+          },
+          {
+            "system": "email",
+            "value": "sydney-cbd@prelab.example.com",
+            "use": "work"
+          }
+        ],
+        "address": {
+          "use": "work",
+          "type": "physical",
+          "line": [
+            "Shop 1, 200 Pitt Street"
+          ],
+          "city": "Sydney",
+          "state": "NSW",
+          "postalCode": "2000",
+          "country": "AU"
+        },
+        "position": {
+          "longitude": 151.2055,
+          "latitude": -33.8688
+        },
+        "hoursOfOperation": [
+          {
+            "daysOfWeek": [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri"
+            ],
+            "openingTime": "07:00:00",
+            "closingTime": "17:00:00"
+          },
+          {
+            "daysOfWeek": [
+              "sat"
+            ],
+            "openingTime": "08:00:00",
+            "closingTime": "12:00:00"
+          }
+        ],
+        "managingOrganization": {
+          "reference": "Organization/prelab-org"
+        },
+        "id": "3625bf04b4ea4bd09894ffc062ab3373"
+      },
+      "search": {
+        "mode": "match"
+      }
+    },
+    {
+      "fullUrl": "http://localhost:8090/fhir/Organization/prelab-org",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "prelab-org",
+        "meta": {
+          "profile": [
+            "http://hl7.org.au/fhir/core/StructureDefinition/au-core-organization"
+          ]
+        },
+        "identifier": [
+          {
+            "use": "official",
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "NOI",
+                  "display": "National Organization Identifier"
+                }
+              ],
+              "text": "HPI-O"
+            },
+            "system": "http://ns.electronichealth.net.au/id/hi/hpio/1.0",
+            "value": "8003627500000310"
+          },
+          {
+            "use": "official",
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org.au/CodeSystem/v2-0203",
+                  "code": "NOI"
+                }
+              ],
+              "text": "ABN"
+            },
+            "system": "http://hl7.org.au/id/abn",
+            "value": "51824753556"
+          }
+        ],
+        "active": true,
+        "type": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "708168004",
+                "display": "Pathology service"
+              }
+            ]
+          }
+        ],
+        "name": "PreLab Pathology Services Pty Ltd",
+        "alias": [
+          "PreLab"
+        ],
+        "telecom": [
+          {
+            "system": "phone",
+            "value": "1800 PRELAB",
+            "use": "work"
+          },
+          {
+            "system": "url",
+            "value": "https://prelab.example.com",
+            "use": "work"
+          }
+        ],
+        "address": [
+          {
+            "use": "work",
+            "type": "postal",
+            "line": [
+              "GPO Box 1234"
+            ],
+            "city": "Sydney",
+            "state": "NSW",
+            "postalCode": "2001",
+            "country": "AU"
+          }
+        ]
+      },
+      "search": {
+        "mode": "include"
+      }
+    }
+  ]
+}

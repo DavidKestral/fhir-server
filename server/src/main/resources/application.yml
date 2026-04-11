@@ -1,0 +1,40 @@
+server:
+  port: 8080
+  tomcat:
+    connection-timeout: 30s
+    max-http-form-post-size: 1048576
+    relaxed-query-chars: "|,{,},[,]"
+
+spring:
+  servlet:
+    multipart:
+      max-request-size: 1MB
+      max-file-size: 1MB
+
+  datasource:
+    url: ${HAPI_DB_URL:jdbc:sqlserver://localhost:1433;databaseName=KestralFHIR;encrypt=true;trustServerCertificate=true}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+    username: ${HAPI_DB_USERNAME:fhir_user}
+    password: ${HAPI_DB_PASSWORD:}
+    hikari:
+      minimum-idle: 2
+      maximum-pool-size: 10
+      connection-timeout: 5000
+      idle-timeout: 300000
+      connection-init-sql: SELECT 1
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        default_schema: prelab
+        format_sql: false
+    open-in-view: false
+
+prelab:
+  fhir:
+    base-url: ${FHIR_BASE_URL:http://localhost:8090/fhir}
+    default-page-size: 20
+    max-page-size: 200
+    pretty-print: true
